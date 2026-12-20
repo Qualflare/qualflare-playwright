@@ -51,16 +51,17 @@ jobs:
         # `os` varies too: `playwright install --with-deps` shells out to a
         # distro-detection script baked into each Playwright release, and
         # 1.40 (Nov 2023) predates the current ubuntu-latest image — it exits
-        # 100 on an Ubuntu it has never heard of. Pinning the old leg to the
-        # runner it shipped against tests the package rather than Playwright's
-        # own installer.
+        # 100 on an Ubuntu it has never heard of. 1.50 does the same on
+        # ubuntu-26.04, which ubuntu-latest now points to. Pinning the old legs
+        # to the runner they shipped against tests the package rather than
+        # Playwright's own installer.
         include:
           - playwright: '1.40.0'
             node: '20'
             os: ubuntu-22.04
           - playwright: '1.50.0'
             node: '20'
-            os: ubuntu-latest
+            os: ubuntu-24.04
           - playwright: '1.62.1'
             node: '22'
             os: ubuntu-latest
