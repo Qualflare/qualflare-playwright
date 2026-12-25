@@ -313,11 +313,12 @@ describe('qualflare-playwright against a real playwright run', () => {
 
       expect(cases).toHaveLength(3);
       expect(raw + inline.join()).not.toContain('Planted-Passw0rd!');
-      expect(raw + inline.join()).not.toMatch(/ant\\*"?\\*Quote|PlantEnter77/);
-      // 1.53 is where titles became `Fill "value" <locator>`.
+      // 1.53 is where titles became `Fill "value" <locator>`. Older titles carry no value, so
+      // one that an error or the page repeats cannot be recognised there (README, "What is sent").
       const names = cases.flatMap((c: { steps?: { name: string }[] }) => (c.steps ?? []).map((s) => s.name));
       const [major, minor] = playwrightVersion.split('.').map(Number);
       if (major === 1 && minor! >= 53) {
+        expect(raw + inline.join()).not.toMatch(/ant\\*"?\\*Quote|PlantEnter77/);
         expect(names).toContain("Fill \"••••••\" getByLabel('Password')");
       }
     },
