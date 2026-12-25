@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **Values your tests type are no longer sent by default.** A step reads
+  `Fill "••••••" getByLabel('Password')`: the action and the locator stay. The same values show as
+  `••••••` in errors, code frames, output and text attachments, and so do the values a failed
+  `toHaveValue` prints. Set `includeTypedValues: true` (or `QUALFLARE_INCLUDE_TYPED_VALUES=true`) to
+  send them as before. Nothing else needs to change. See
+  [What is sent](./README.md#what-is-sent-about-typed-values).
+
 ## 0.6.3
 
 No code change. Re-publishes 0.6.2 under a new version so the release is created

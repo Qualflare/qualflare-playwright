@@ -293,4 +293,34 @@ describe('qualflare-playwright against a real playwright run', () => {
     },
     30_000,
   );
+
+  it(
+    'keeps typed values out of the report',
+    async () => {
+      const config = path.join(here, 'fixtures/playwright-project/secrets.config.ts');
+      await execa('npx', ['playwright', 'test', '--config', config], {
+        cwd: repoRoot,
+        env: { ...process.env, QUALFLARE_TEST_OUTPUT_DIR: outputDir },
+        reject: false,
+      });
+      const file = fs.readdirSync(outputDir).find((name) => name.endsWith('.json'))!;
+      const raw = fs.readFileSync(path.join(outputDir, file), 'utf8');
+      const cases = readReport(outputDir, file).suites.flatMap((s: { cases: unknown[] }) => s.cases);
+      // Text attachments (Playwright's error context) are base64 in the report.
+      const inline = cases
+        .flatMap((c: { attachments?: { content?: string }[] }) => c.attachments ?? [])
+        .map((a: { content?: string }) => Buffer.from(a.content ?? '', 'base64').toString());
+
+      expect(cases).toHaveLength(3);
+      expect(raw + inline.join()).not.toContain('Planted-Passw0rd!');
+      expect(raw + inline.join()).not.toMatch(/ant\\*"?\\*Quote|PlantEnter77/);
+      // 1.53 is where titles became `Fill "value" <locator>`.
+      const names = cases.flatMap((c: { steps?: { name: string }[] }) => (c.steps ?? []).map((s) => s.name));
+      const [major, minor] = playwrightVersion.split('.').map(Number);
+      if (major === 1 && minor! >= 53) {
+        expect(names).toContain("Fill \"••••••\" getByLabel('Password')");
+      }
+    },
+    120_000,
+  );
 });
