@@ -126,6 +126,39 @@ wrong value cannot fail at test time — the reporter makes no requests — so t
 `collect` 404s afterwards. See
 [the note in the configuration docs](./docs/CONFIGURATION.md#environment-is-matched-by-uid-not-display-name).
 
+## What is sent about typed values
+
+Test input is often a password or a token, so by default the value is left out:
+
+```
+Fill "••••••" getByLabel('Password')
+```
+
+(API steps like this one are reported when they fail, or all of them with `includeApiSteps`.) The action, the locator and the outcome stay. This applies to `fill`, `type`, `pressSequentially`
+and `insertText`. A value of three characters or more that Playwright reports for one of them also
+shows as `••••••` where it is repeated: errors, code frames, other step titles, captured output and
+text attachments such as Playwright's error context. Values written directly in those calls in a
+code frame, and the values a failed `toHaveValue` prints, are hidden too.
+
+To send them as Playwright reports them, for instance with test data that is not secret, set
+`includeTypedValues: true` in the reporter options, or `QUALFLARE_INCLUDE_TYPED_VALUES=true`:
+
+```ts
+reporter: [['list'], ['@qualflare/playwright/reporter', { includeTypedValues: true }]],
+```
+
+What this does not cover:
+
+- Before Playwright 1.53, `page.fill()` titles carry no value, and before 1.52 neither do
+  `locator.fill()` titles. The reporter then cannot recognize that text if something else repeats it,
+  such as your own log line.
+- Values your test did not type: other assertion values, URLs, key presses, and what your app or
+  your own code writes into errors and logs. The same goes for values written in the test source
+  that an error or its context quotes.
+- Screenshots, videos and traces record what happened on the page. A trace holds every typed value.
+- Test titles and everything you pass to `qualflare.*` are sent as written. Use
+  `{ masked: true }` for a secret parameter.
+
 ## Test reports
 
 This reporter is tested with itself. `e2e/` is a Playwright suite covering this package's own

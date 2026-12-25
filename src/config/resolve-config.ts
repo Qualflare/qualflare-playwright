@@ -48,6 +48,10 @@ export interface QualflarePlaywrightOptions {
    * regardless of this setting, since a failing API call or fixture is
    * usually the single most useful line in the trace. */
   includeApiSteps?: boolean;
+  /** Send the values a test typed (`fill`, `type`, `pressSequentially`,
+   * `insertText`) as Playwright reports them: in step titles, errors, code
+   * frames, output and text attachments. Default false. */
+  includeTypedValues?: boolean;
   maxAttachmentBytes?: number;
   maxTotalAttachmentBytes?: number;
   /** Per-video byte cap, checked before the file is written. Default 50MB,
@@ -103,6 +107,7 @@ export interface ResolvedReporterConfig {
   runId: string;
   attachScreenshots: boolean;
   includeApiSteps: boolean;
+  includeTypedValues: boolean;
   maxAttachmentBytes: number;
   maxTotalAttachmentBytes: number;
   maxVideoBytes: number;
@@ -241,6 +246,8 @@ export function resolveConfig(
     // whole launch. Still bounded rather than unlimited, so the worst case is
     // one launch and not an out-of-memory.
     maxAttachmentBytes: options.maxAttachmentBytes ?? envInt('QUALFLARE_MAX_ATTACHMENT_BYTES') ?? 5_000_000,
+    includeTypedValues:
+      options.includeTypedValues ?? envBool('QUALFLARE_INCLUDE_TYPED_VALUES') ?? false,
     maxTotalAttachmentBytes:
       options.maxTotalAttachmentBytes ?? envInt('QUALFLARE_MAX_TOTAL_ATTACHMENT_BYTES') ?? 10_000_000,
     maxVideoBytes: options.maxVideoBytes ?? envInt('QUALFLARE_MAX_VIDEO_BYTES') ?? MAX_VIDEO_UPLOAD_BYTES,

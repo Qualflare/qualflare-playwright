@@ -22,6 +22,7 @@ import type { RuntimeMessage } from '../runtime/message-types.js';
 import { AttachmentBudget, inlineFromBuffer, inlineFromFile } from './attachment-reader.js';
 import { copyImageAttachment, isOffloadableImage, writeImageAttachment } from './video-writer.js';
 import { mapSteps } from './step-mapper.js';
+import { typedValueFilter } from './typed-values.js';
 import { buildParameter, propertyValue } from '../shared/parameters.js';
 
 /**
@@ -129,7 +130,11 @@ function outputLines(chunks: ReadonlyArray<string | Buffer> | undefined): string
  * individually — the attempt history is strictly richer than a per-attempt
  * copy of `error` would be.
  */
-export function buildAttempts(results: readonly TestResult[]): Attempt[] | undefined {
+export function buildAttempts(
+  results: readonly TestResult[],
+  /** Applied to every text before it is bounded. */
+  hide: (text: string) => string = (text) => text,
+): Attempt[] | undefined {
   if (results.length < 2) {
     return undefined;
   }
@@ -159,13 +164,13 @@ export function buildAttempts(results: readonly TestResult[]): Attempt[] | undef
     if (err) {
       const message = err.message ?? err.value;
       if (message) {
-        attempt.message = truncateRunes(stripAnsi(message), MAX_ATTEMPT_MESSAGE_RUNES);
+        attempt.message = truncateRunes(hide(stripAnsi(message)), MAX_ATTEMPT_MESSAGE_RUNES);
       }
       if (err.stack) {
-        attempt.trace = truncateRunes(stripAnsi(err.stack), MAX_ATTEMPT_TRACE_RUNES);
+        attempt.trace = truncateRunes(hide(stripAnsi(err.stack)), MAX_ATTEMPT_TRACE_RUNES);
       }
       if (err.snippet) {
-        attempt.snippet = truncateRunes(stripAnsi(err.snippet), MAX_ATTEMPT_SNIPPET_RUNES);
+        attempt.snippet = truncateRunes(hide(stripAnsi(err.snippet)), MAX_ATTEMPT_SNIPPET_RUNES);
       }
       if (typeof err.location?.line === 'number') {
         attempt.line = err.location.line;
@@ -174,11 +179,11 @@ export function buildAttempts(results: readonly TestResult[]): Attempt[] | undef
 
     const stdout = outputLines(r.stdout);
     if (stdout) {
-      attempt.stdout = stdout;
+      attempt.stdout = stdout.map(hide);
     }
     const stderr = outputLines(r.stderr);
     if (stderr) {
-      attempt.stderr = stderr;
+      attempt.stderr = stderr.map(hide);
     }
 
     return attempt;
@@ -376,6 +381,7 @@ export function buildCase(
 
   const meta = replayMetadata(final, config, budget);
   const steps: Step[] = mapSteps(final.steps, config.includeApiSteps);
+  const typed = config.includeTypedValues ? undefined : typedValueFilter(results);
 
   // Attach parameters recorded between a step_start/step_stop bracket to the
   // matching native step. Matched by title, last occurrence wins — a repeated
@@ -399,7 +405,8 @@ export function buildCase(
     properties[p.name] = propertyValue(p.value, p.masked);
   }
 
-  const attachments = [...(attachmentsByResult.get(`${test.id}:${final.retry}`) ?? []), ...meta.attachments];
+  const collected = [...(attachmentsByResult.get(`${test.id}:${final.retry}`) ?? []), ...meta.attachments];
+  const attachments = typed ? collected.map((a) => typed.hideAttachment(a)) : collected;
 
   // Playwright's own tags (@-tokens in titles, plus describe/test `tag`
   // options) merged with anything qualflare.tag() added.
@@ -411,8 +418,9 @@ export function buildCase(
   // qualflare.tag() keeps working. Verified against 1.40.0's shipped types.
   const nativeTags = (test as { tags?: string[] }).tags ?? [];
   const tags = capTags([...nativeTags, ...meta.tags]);
-  const error = formatError(final);
-  const attempts = buildAttempts(results);
+  const formatted = formatError(final);
+  const error = typed && formatted ? typed.hide(formatted) : formatted;
+  const attempts = buildAttempts(results, typed?.hide);
 
   return {
     id: test.id,
@@ -429,7 +437,7 @@ export function buildCase(
     ...(tags.length > 0 ? { tags } : {}),
     properties,
     ...(attachments.length > 0 ? { attachments } : {}),
-    ...(steps.length > 0 ? { steps } : {}),
+    ...(steps.length > 0 ? { steps: typed ? steps.map((s) => typed.hideStep(s)) : steps } : {}),
     ...(meta.labels.length > 0 ? { labels: meta.labels.slice(0, MAX_LABELS_PER_CASE) } : {}),
     ...(meta.links.length > 0 ? { links: meta.links.slice(0, MAX_LINKS_PER_CASE) } : {}),
     startedAt: final.startTime.toISOString(),
