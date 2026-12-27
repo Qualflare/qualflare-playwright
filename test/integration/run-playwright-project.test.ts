@@ -103,6 +103,10 @@ describe('qualflare-playwright against a real playwright run', () => {
         expect(path.isAbsolute(suite.name)).toBe(false);
       }
 
+      // The titles of the describe blocks, which Qualflare names a test by.
+      const sameName = allCases.filter((c) => c.name === 'renders').map((c) => c.properties.fullTitle);
+      expect(sameName).toEqual([undefined, 'Cart › renders', 'Cart › empty › renders']);
+
       const passing = allCases.find((c) => c.name === 'passes normally');
       expect(passing).toBeDefined();
       expect(passing.status).toBe('passed');
