@@ -5,7 +5,7 @@ import { msToNs } from '../shared/duration.js';
 import { logger } from '../shared/logger.js';
 import type { Step } from '../shared/types.js';
 
-/** Playwright's built-in step categories, as of 1.62. `category` is typed as
+/** Playwright's built-in step categories, as of 1.66. `category` is typed as
  * a plain `string`, not a union — third-party integrations add their own — so
  * nothing here may switch exhaustively on it. */
 const CATEGORY_TEST_STEP = 'test.step';
@@ -66,6 +66,17 @@ function isReportable(step: TestStep, includeApiSteps: boolean): boolean {
   }
 }
 
+/**
+ * The title with what the step acted on: `Click getByRole('button')`.
+ *
+ * Up to 1.62 that was all in `title`. Since 1.63 the title is only `Click`, and
+ * the locator, the address of a `goto()` or the `subtitle` option of a
+ * `test.step()` is in `subtitle`. Joined, a step reads the same in all versions.
+ */
+function formatName(step: TestStep & { subtitle?: string }): string {
+  return step.subtitle ? `${step.title} ${step.subtitle}` : step.title;
+}
+
 /** `file:line`, relative paths left as Playwright reports them. */
 function formatLocation(step: TestStep): string | undefined {
   if (!step.location) {
@@ -114,7 +125,7 @@ export function mapSteps(steps: readonly TestStep[], includeApiSteps: boolean): 
 
       const index = out.length;
       out.push({
-        name: node.title,
+        name: formatName(node),
         keyword: node.category,
         status: node.error ? 'failed' : 'passed',
         duration: msToNs(node.duration),

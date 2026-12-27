@@ -26,7 +26,7 @@ Requires `@playwright/test` `>=1.40.0` (installed separately as a peer dependenc
 this reporter writes.
 
 The peer range is deliberately open-ended rather than capped at a known-good version, so a new
-Playwright release never hard-blocks `npm install` for you. 1.40, 1.50 and 1.62 are exercised in CI
+Playwright release never hard-blocks `npm install` for you. 1.40, 1.50, 1.62 and 1.66 are exercised in CI
 against a real `playwright test` run; newer versions are untested but not refused — please
 [open an issue](https://github.com/Qualflare/qualflare-playwright/issues) if one misbehaves.
 

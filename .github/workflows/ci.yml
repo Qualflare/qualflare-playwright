@@ -62,7 +62,11 @@ jobs:
           - playwright: '1.50.0'
             node: '20'
             os: ubuntu-24.04
+          # The last one with the locator in the step title.
           - playwright: '1.62.1'
+            node: '22'
+            os: ubuntu-latest
+          - playwright: '1.66.1'
             node: '22'
             os: ubuntu-latest
     steps:
