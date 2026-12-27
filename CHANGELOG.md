@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.1
+
+### Fixed
+
+- **Steps name the element again on Playwright 1.63 and newer.** A step read `Click` or
+  `Expect "toBeVisible"` without the element, because Playwright moved it from the title into a new
+  field. It reads `Click getByRole('button')` again, as with older versions. The `subtitle` of a
+  `test.step()` is added to its name too.
+
 ## 0.8.0
 
 ### Added

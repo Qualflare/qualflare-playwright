@@ -8,6 +8,7 @@ import { mapSteps } from '../../src/reporter/step-mapper.js';
 function step(
   title: string,
   opts: {
+    subtitle?: string;
     category?: string;
     duration?: number;
     error?: { message?: string; value?: string };
@@ -17,6 +18,7 @@ function step(
 ) {
   return {
     title,
+    ...(opts.subtitle ? { subtitle: opts.subtitle } : {}),
     category: opts.category ?? 'test.step',
     startTime: new Date(0),
     duration: opts.duration ?? 1,
@@ -39,6 +41,22 @@ describe('mapSteps', () => {
     expect(out[0]!.parentIndex).toBeUndefined(); // root
     expect(out[1]!.parentIndex).toBe(0);
     expect(out[2]!.parentIndex).toBe(1);
+  });
+
+  it('names what a step acted on, wherever Playwright puts it', () => {
+    const out = mapSteps(
+      [
+        step("Click getByRole('button')", { category: 'pw:api' }), // up to 1.62
+        step('Click', { category: 'pw:api', subtitle: "getByRole('button')" }), // since 1.63
+        step('Add to cart', { subtitle: 'SKU 42' }), // a test.step() option
+      ],
+      true,
+    );
+    expect(out.map((s) => s.name)).toEqual([
+      "Click getByRole('button')",
+      "Click getByRole('button')",
+      'Add to cart SKU 42',
+    ]);
   });
 
   it('converts milliseconds to nanoseconds', () => {
