@@ -47,6 +47,7 @@ function build(steps: any[], options: QualflarePlaywrightOptions = {}, error: Re
     results: [result(0), result(1)],
     outcome: () => 'unexpected',
     location: { file: '/repo/login.spec.ts', line: 1, column: 1 },
+    titlePath: () => ['', 'chromium', 'login.spec.ts', 'logs in'],
     parent: { project: () => undefined },
   };
   const testCase = buildCase(

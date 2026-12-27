@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.0
+
+### Added
+
+- **Same-named tests keep separate histories in Qualflare.** The report now carries the titles of the
+  `describe` blocks around a test, and Qualflare names the test by them: `Cart › empty › renders`
+  instead of `renders`. Until now all tests called `renders` were one test case. Nothing to change
+  in your project. The next upload renames each case and keeps its history; where several tests
+  shared one case, one of them keeps it and the others start a new one. A test outside any
+  `describe` block keeps its name.
+
 ## 0.7.0
 
 ### Changed

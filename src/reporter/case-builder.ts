@@ -404,6 +404,10 @@ export function buildCase(
   for (const p of meta.caseParameters) {
     properties[p.name] = propertyValue(p.value, p.masked);
   }
+  const full = fullTitle(test);
+  if (full) {
+    properties['fullTitle'] = full;
+  }
 
   const collected = [...(attachmentsByResult.get(`${test.id}:${final.retry}`) ?? []), ...meta.attachments];
   const attachments = typed ? collected.map((a) => typed.hideAttachment(a)) : collected;
@@ -442,4 +446,14 @@ export function buildCase(
     ...(meta.links.length > 0 ? { links: meta.links.slice(0, MAX_LINKS_PER_CASE) } : {}),
     startedAt: final.startTime.toISOString(),
   };
+}
+
+/** The titles of the describe blocks around a test and its own, `Cart › empty › renders`;
+ * undefined outside any. Qualflare names the test by it, because the title alone can be that
+ * of a test in another block or file. The name on the wire stays the title: the server finds
+ * the history a test already has by that. */
+export function fullTitle(test: Pick<TestCase, 'titlePath'>): string | undefined {
+  const [title, ...describes] = test.titlePath().slice(3).reverse(); // after the root, project and file
+  const titles = describes.reverse().filter((t) => t.trim() !== '');
+  return titles.length > 0 ? [...titles, title].join(' › ') : undefined;
 }
